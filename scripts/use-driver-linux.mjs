@@ -3,13 +3,14 @@
 //
 //   scripts/build-driver-linux.sh && node scripts/use-driver-linux.mjs [the Pi's data directory]
 //
-// Not for a commit: a released driver's hash belongs there (README.md, "A new driver").
+// Not for a commit: a released driver's hash belongs there (README.md, "A new driver"). It needs no package: whoever only
+// builds the driver runs no npm install.
 
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sha256 } from "../driver-file.ts";
 
 const here = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const driver = here("driver-linux/bin/computer-use-driver-linux");
@@ -18,7 +19,9 @@ const data = process.argv[2] ?? /^data\s+(.+)$/m.exec(paths())?.[1];
 if (data === undefined) throw new Error("say where the Pi keeps its data: pi-roam paths names it");
 
 const pins = JSON.parse(await readFile(here("driver.json"), "utf8"));
-const hash = sha256(await readFile(driver));
+const hash = createHash("sha256")
+	.update(await readFile(driver))
+	.digest("hex");
 const { name } = JSON.parse(await readFile(here("plugin.json"), "utf8"));
 const kept = join(data, name, `${pins.linux.asset}-${hash}`);
 await mkdir(join(data, name), { recursive: true });

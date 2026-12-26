@@ -48,7 +48,8 @@ pi-roam plugin install git:github.com/badlogic/pi-roam-computer-use
 
 or **Add plugin** on the Plugins page with `git:github.com/badlogic/pi-roam-computer-use`. It needs Pi Roam 1.11 or newer.
 Nothing is installed on the computer by hand: it has to be a machine of your Pi (This device, a Radius machine or an SSH host).
-At the first use the Pi's server downloads the driver from this repository, checks it, and puts it there.
+At the first use the Pi's server downloads the driver from this repository, checks it, and puts it there. **Not on Linux
+yet: [build the driver](#on-linux-build-the-driver-first) there before you install.**
 
 Inside it is still called `badlogic.mac-cu`, as it began on the Mac alone: that is the name in the list of plugins and in
 the tools.
@@ -60,6 +61,66 @@ Then:
 
 **More than one remote desktop at a time needs a Pi Roam newer than 1.12.** Up to that version **+** leads to the same tab
 each time.
+
+### On Linux, build the driver first
+
+The driver is the small program that reads and operates the apps on the computer. For macOS and Windows it is built on GitHub
+and downloaded from there. **For Linux there is no download yet**: installed as above, the plugin says "This version of the
+plugin has no released driver" there. Until there is one you build it yourself. That takes a few minutes, most of it
+downloads, and up to 2 GB for the Rust compiler. The plugin then runs from the folder you built it in.
+
+An agent can do it for you. Give this to one that has a shell on the PC your Pi runs on:
+
+```text
+Build and install the Linux version of the Pi Roam plugin "Computer use" on this PC. Go through these steps in order. If one
+fails, stop and tell me what it said. Don't work around it.
+
+1. Check that this PC fits. Change nothing yet.
+   - `uname -m` says x86_64, and `omarchy version` says 4 or newer.
+   - `pi-roam --version` says 1.11 or newer, and `pi-roam status` says it is running. If it is older, stop and tell me:
+     updating Pi Roam restarts it, and an agent that runs in it stops with it.
+   - `df -h ~` shows at least 3 GB free.
+
+2. Check the tools: `c++ --version`, `nasm --version`, `mise --version` and `node --version`. If c++ or nasm is missing, ask
+   me to run this myself, since it needs my password, and wait until I have:
+     sudo pacman -S --needed base-devel nasm
+
+3. Get the source. The folder has to stay afterwards, because the plugin runs from it. If it exists already, ask me first.
+     git clone --branch linux-omarchy https://github.com/joe5saia/pi-roam-computer-use.git ~/Projects/pi-roam-computer-use
+     cd ~/Projects/pi-roam-computer-use
+
+4. Build the driver. mise brings the right Rust compiler; a plain `cargo` may be another version or none.
+     mise x rust@1.98.1 -- scripts/build-driver-linux.sh
+   At the end it prints the SHA-256 of driver-linux/bin/computer-use-driver-linux.
+
+5. Have this PC's Pi use that driver:
+     node scripts/use-driver-linux.mjs
+   It copies the driver into the Pi's data folder and writes its SHA-256 into driver.json. Leave that change there and don't
+   commit it: without it the plugin doesn't find the driver.
+
+6. Before you install, tell me this and wait for my yes: "Once it is installed, every agent on this Pi can read and operate
+   the apps on this PC, with everything you are signed in to. You can switch that off in Settings, Agent tools, Computer use
+   tools." Then:
+     pi-roam plugin install --yes ~/Projects/pi-roam-computer-use
+
+7. Check it. `pi-roam plugin list` shows badlogic.mac-cu as on. If you have the tools badlogic__mac_cu__tools, call `status`
+   (it should say system linux and locked false) and `apps`, and nothing that presses or types. If you don't have them, tell
+   me to ask an agent in a new Pi session which apps are open on this PC.
+
+8. Tell me what you did, and that:
+   - the folder ~/Projects/pi-roam-computer-use has to stay;
+   - browsers and Electron apps that are open now have to be restarted once before agents can read them;
+   - nothing works while the screen is locked.
+   Then offer to delete driver-linux/target, about 260 MB that only the build needed.
+```
+
+To update it later, in that folder:
+
+```sh
+git checkout driver.json && git pull
+mise x rust@1.98.1 -- scripts/build-driver-linux.sh && node scripts/use-driver-linux.mjs
+pi-roam apply
+```
 
 ## Permissions on the Mac
 
@@ -259,8 +320,9 @@ What is left on the PC: the driver, one file in `%LOCALAPPDATA%\Pi\badlogic.mac-
 ## Linux
 
 For [Omarchy](https://omarchy.org) 4 on x86-64, as This device, a Radius machine or an SSH host; any other Linux with a Hyprland
-that is set up in Lua may do. There is nothing to grant and nothing to install. **Someone has to be signed in at the PC's
-screen, as the same user your Pi's connection runs as**; a connection over SSH finds that desktop by itself.
+that is set up in Lua may do. There is nothing to grant, but for now
+[the driver has to be built](#on-linux-build-the-driver-first). **Someone has to be signed in at the PC's screen, as the same
+user your Pi's connection runs as**; a connection over SSH finds that desktop by itself.
 
 **While the screen is locked nothing is read, shown or typed**, and Omarchy locks it by itself after a while. To have agents
 work while you are away, keep it awake: `omarchy toggle idle stay-awake`.
@@ -312,9 +374,10 @@ Measured on a virtual display of 1920 by 1080 on a Ryzen with 32 threads, from H
 
 Hyprland itself takes about as much again meanwhile, for the copies.
 
-**Tried in Hyprland 0.57 on virtual displays only**, with an NVIDIA card. Not tried: a real monitor, AMD's and Intel's cards, HDR, a
-touchpad, a touch screen, X11 apps, Firefox, a keyboard layout other than US English at the PC itself, and Hyprland with its
-permissions turned on (`ecosystem:enforce_permissions`), where it will ask.
+**Tried in Hyprland 0.57 with an NVIDIA card**, most of it on virtual displays. On one PC with two real monitors, one of them
+scaled, agents worked with its apps and the video of both screens came; controlling the screen was not tried there. Not tried
+at all: AMD's and Intel's cards, HDR, a touchpad, a touch screen, X11 apps, Firefox, a keyboard layout other than US English
+at the PC itself, and Hyprland with its permissions turned on (`ecosystem:enforce_permissions`), where it will ask.
 
 What is left on the PC, besides that setting: the driver, one file in `~/.cache/badlogic.mac-cu/`, ended and replaced as on a Mac.
 
