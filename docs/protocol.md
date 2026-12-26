@@ -2,7 +2,7 @@
 
 A driver is one program on the computer it operates. The plugin starts it over the machine's own connection and talks to
 it over its standard input and output. This page is what a driver has to do; `driver/wire.swift` is the macOS side,
-`driver-windows/src/wire.rs` the Windows side, `protocol.ts` the plugin's.
+`driver-windows/src/wire.rs` the Windows side, `driver-linux/src/wire.rs` the Linux one, `protocol.ts` the plugin's.
 
 ## Frames
 
@@ -52,7 +52,7 @@ id) and optionally `window` (its number, or a part of its title; left out: the a
 | --- | --- | --- |
 | `ping` | | `{ at? }`: the computer's clock in microseconds, the one pictures are captured by |
 | `cancel` | `request` | `{}`; takes the request with that id back: one that waits is not begun, one under way stops where it is. It fails with `stopped` |
-| `status` | | `{ system, osVersion, locked, permissions: [{ id, name, granted }], holder?: { name, path } }` and more a system has to say: `private` on macOS; on Windows `signedIn`, `session`, `limits` (what can never be seen or operated) and, where there is no desktop to work on, `problem` (why, for a person). Windows asks for no permissions |
+| `status` | | `{ system, osVersion, locked, permissions: [{ id, name, granted }], holder?: { name, path } }` and more a system has to say: `private` on macOS; on Windows `signedIn`, `session`, `limits` (what can never be seen or operated) and, where there is no desktop to work on, `problem` (why, for a person); on Linux the same but for `session`. Windows and Linux ask for no permissions |
 | `permissions` | `settings?` | brings up the system's own prompts for what is missing, with `settings` also its settings page; answers as `status` |
 | `apps` | `app?` | `{ apps: [{ app, bundle, pid, inFront, windows: [{ window, title, at, onScreen }], administrator? }] }`; `administrator`: Windows keeps the driver away from it |
 | `tree` | `label?`, `role?`, `limit?` (300), `offscreen?` | `{ app, window, elements, more?, scrolledOut?, cut? }` |
@@ -110,7 +110,7 @@ request read or saw is not told once the screen is locked, however late.
 `{ do: "view", display?, codecs, width, height }` starts a stream with the request's own id: `codecs` in the viewer's order
 of preference (`"hevc"`, `"h264"`), `width` and `height` what it shows, in pixels. It answers `{ codec, width, height,
 displays: [{ display, name, width, height, main }], system?, hardware? }`, `codec` the one taken, `system` where the
-keyboard is not a Mac's (`windows`), `hardware` whether the graphics card encodes. `{ do: "unview", stream }` ends it, also
+keyboard is not a Mac's (`windows`, `linux`), `hardware` whether the graphics card encodes. `{ do: "unview", stream }` ends it, also
 before it started: nothing is captured then, whatever answers late.
 
 `{ do: "control", stream, on }` gives the viewer the mouse and keyboard, or takes them: `{ controls }`. A viewer has neither
@@ -203,3 +203,24 @@ would make the window as large as the screen.
 
 Roles are named as on macOS; `cmd` in a key is Ctrl. A window's points are its pixels at 100 % scaling. An app is named by
 its name, its program's file (`notepad.exe`), its package's id or its process id.
+
+## Linux
+
+The driver is one program (`driver-linux/`) for a desktop on Hyprland. It finds that desktop by its sockets in the user's own
+folder (`$XDG_RUNTIME_DIR/hypr/`), so it works the same from SSH or a service; while there is none every request says `no_desktop`,
+and the next one looks again.
+
+- Pictures come by `ext-image-copy-capture`, of a display or of one window. Hyprland does not say what is new in one: the driver
+  compares.
+- Elements and their actions come from AT-SPI. An app is its process and the class of its windows: a browser and a web app in a
+  window of its own are two.
+- Keys for one window go by Hyprland's `send_shortcut`, by the code of the key on the layout the apps have at that moment. A
+  character that layout has no key for goes by a keyboard of the driver's own, whose keys write just those, once the apps have
+  its layout.
+- A viewer's mouse and keys are a virtual pointer and keyboard. Hyprland lets go of a button when the driver dies, but not of a
+  key: a second process does.
+- Hyprland tells that the seat was used, not by whom. The driver asks for word of every pause of 4 ms and its end, and takes what
+  does not follow something it sent itself for the person's.
+
+`mayDisturb` counts for `scroll` too, where an app says no other way. `cmd` in a key is Ctrl, `super` is refused: it acts on the
+whole desktop. An app is named by its name, the class of its windows, that class's last part, or its process id.

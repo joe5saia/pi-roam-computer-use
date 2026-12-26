@@ -18,7 +18,7 @@ import styles from "./screen.module.css";
 export type Computer = {
 	readonly machine: MachineId;
 	readonly name: string;
-	readonly system: "macos" | "windows";
+	readonly system: "macos" | "windows" | "linux";
 	readonly isOffline: boolean;
 	/** Someone shows it in this session already. */
 	readonly isOpen: boolean;
@@ -26,7 +26,7 @@ export type Computer = {
 	readonly isOpenHere: boolean;
 };
 
-const SYSTEMS = { macos: "macOS", windows: "Windows" } as const;
+const SYSTEMS = { macos: "macOS", windows: "Windows", linux: "Linux" } as const;
 
 /** `computers` to choose from; `undefined`: not known yet. */
 export function ComputerChoice({

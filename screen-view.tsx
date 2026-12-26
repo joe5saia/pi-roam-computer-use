@@ -307,7 +307,7 @@ export function OpenScreen({
 					}}
 					setHeld={setKeys}
 					type={(text) => session.current?.type(text)}
-					windows={state.system === "windows"}
+					system={state.system}
 				/>
 			) : null}
 		</div>
@@ -462,14 +462,15 @@ function KeyRow({
 	held,
 	input,
 	setHeld,
+	system,
 	type,
-	windows,
 }: {
 	readonly held: number;
 	readonly input: (record: Uint8Array) => void;
 	readonly setHeld: (held: number) => void;
+	/** The computer's system, once it said so. */
+	readonly system: string | undefined;
 	readonly type: (text: string) => void;
-	readonly windows: boolean;
 }) {
 	const { t } = useMessages(messages);
 	const send = (usage: number) => {
@@ -500,7 +501,7 @@ function KeyRow({
 		<div className={styles.keys} data-screen-keys="" role="toolbar">
 			{key("esc", () => send(0x29))}
 			{key("tab", () => send(0x2b))}
-			{HELD_KEYS[windows ? "windows" : "macos"].map(([name, bit]) =>
+			{(HELD_KEYS[system ?? ""] ?? HELD_KEYS.macos!).map(([name, bit]) =>
 				key(name, () => setHeld(held ^ bit), (held & bit) !== 0),
 			)}
 			{ARROWS.map(([name, usage]) => key(name, () => send(usage)))}
@@ -517,7 +518,7 @@ const ARROWS = [
 ] as const;
 
 /** The modifiers, as the computer's own keyboard names them. */
-const HELD_KEYS = {
+const HELD_KEYS: Readonly<Record<string, readonly (readonly [string, number])[]>> = {
 	macos: [
 		["⌘", CMD],
 		["⌃", CTRL],
@@ -530,4 +531,10 @@ const HELD_KEYS = {
 		["⇧", SHIFT],
 		["Win", CMD],
 	],
-} as const;
+	linux: [
+		["Super", CMD],
+		["Ctrl", CTRL],
+		["Alt", ALT],
+		["⇧", SHIFT],
+	],
+};

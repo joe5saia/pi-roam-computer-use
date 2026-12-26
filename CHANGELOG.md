@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Linux: a PC with Omarchy 4** (Hyprland, x86-64). Agents read its apps, press, type, scroll and take pictures in the background,
+  on other workspaces too, and people see and control its screen. What works with which kind of app, and what was not tried, is in
+  the README.
+- Agents can say `mayDisturb` when they scroll: on Linux some apps scroll only with the pointer over them.
+
 ## [0.4.2]
 
 ### Added

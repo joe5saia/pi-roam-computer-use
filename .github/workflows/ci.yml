@@ -65,6 +65,7 @@ jobs:
     outputs:
       macos: ${{ steps.changes.outputs.macos }}
       windows: ${{ steps.changes.outputs.windows }}
+      linux: ${{ steps.changes.outputs.linux }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,6 +79,8 @@ jobs:
           {
             echo "macos=$(touched driver systems.ts scripts/build-driver.sh scripts/check-driver.mjs)"
             echo "windows=$(touched driver-windows scripts/build-driver-windows.ps1 scripts/check-driver-windows.mjs)"
+            # It shares files with the one for Windows.
+            echo "linux=$(touched driver-linux driver-windows/src systems.ts scripts/build-driver-linux.sh scripts/check-driver-linux.mjs)"
           } | tee -a "$GITHUB_OUTPUT"
 
   driver:
@@ -135,3 +138,39 @@ jobs:
         working-directory: driver-windows
       - run: ./scripts/build-driver-windows.ps1
       - run: node scripts/check-driver-windows.mjs
+
+  driver-linux:
+    name: The Linux driver builds
+    needs: changes
+    if: needs.changes.outputs.linux == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency:
+      group: driver-linux-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+      # Rust and the built packages. Only for this check: what people download is built without a cache (driver-linux.yml).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.rustup/toolchains
+            ~/.rustup/update-hashes
+            ~/.cargo/registry
+            driver-linux/target
+          key: driver-linux-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('driver-linux/Cargo.lock', 'driver-linux/Cargo.toml', 'driver-linux/rust-toolchain.toml') }}
+      - run: npm ci --ignore-scripts
+      # The tests read keyboard layouts as the driver does on a desktop.
+      - run: sudo apt-get update && sudo apt-get install --yes nasm libxkbcommon0 xkb-data
+      - run: |
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+        working-directory: driver-linux
+      - run: scripts/build-driver-linux.sh
+      - run: node scripts/check-driver-linux.mjs

@@ -3,7 +3,7 @@
 	"name": "badlogic.mac-cu",
 	"version": "0.4.2",
 	"title": "Computer use",
-	"description": "Agents work with the apps of a Mac or a Windows PC in the background, without its pointer or its focus. People see and control its screen from their Pi.",
+	"description": "Agents work with the apps of a Mac, a Windows PC or a PC with Omarchy in the background, without its pointer or its focus. People see and control its screen from their Pi.",
 	"icon": "computer",
 	"requires": ["pi.harness", "pi.sessions", "pi.environments"]
 }

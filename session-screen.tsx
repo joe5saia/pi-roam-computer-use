@@ -158,7 +158,10 @@ function Again({ children }: { readonly children: (closed: () => void) => ReactN
 	);
 }
 
-type Looked = readonly { readonly machine: MachineId; readonly system: "macos" | "windows" | "none" | null }[];
+type Looked = readonly {
+	readonly machine: MachineId;
+	readonly system: "macos" | "windows" | "linux" | "none" | null;
+}[];
 
 /** A tab that shows nothing yet: the only computer that can be shown, at once, else the choice. */
 function NewTab({

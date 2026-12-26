@@ -8,5 +8,10 @@
 		"version": "driver-windows-v2",
 		"asset": "computer-use-driver-windows.exe",
 		"sha256": "0f360f9ab91f76ec8c2f21fc6cb05387e74f438e20b34ac032d8dae84b7664ea"
+	},
+	"linux": {
+		"version": "driver-linux-v1",
+		"asset": "computer-use-driver-linux",
+		"sha256": "NOT-RELEASED-YET"
 	}
 }

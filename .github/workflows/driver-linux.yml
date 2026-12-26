@@ -1,0 +1,76 @@
+# Builds the Linux driver the plugin downloads: a pushed tag driver-linux-v<n> is built, checked and published with its
+# SHA-256. The plugin takes it only once driver.json names the tag and that hash (README.md, "A new driver").
+name: Linux driver
+
+on:
+  push:
+    tags: ['driver-linux-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install --yes nasm
+      - run: rustup target add x86_64-unknown-linux-gnu
+        working-directory: driver-linux
+      # Unlike the Mac's driver this one is built from packages too, whose build scripts run here before the hash is taken:
+      # driver-linux/Cargo.lock pins each by its own hash.
+      - run: scripts/build-driver-linux.sh
+      - id: hash
+        run: echo "sha256=$(cut -d ' ' -f 1 driver-linux/bin/computer-use-driver-linux.sha256)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: driver
+          path: |
+            driver-linux/bin/computer-use-driver-linux
+            driver-linux/bin/computer-use-driver-linux.sha256
+          if-no-files-found: error
+          retention-days: 7
+      # Only the check needs packages: they come after the upload.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+      - run: npm ci --ignore-scripts
+      - run: node scripts/check-driver-linux.mjs "$GITHUB_REF_NAME"
+
+  # Nothing of the repository and no package runs here: this job may write.
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: driver
+          path: driver
+      - name: Check the hash
+        working-directory: driver
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]]
+          test "$(cat computer-use-driver-linux.sha256)" = "$SHA256  computer-use-driver-linux"
+          sha256sum --check --strict computer-use-driver-linux.sha256
+      - name: Publish
+        working-directory: driver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "The Linux driver, $GITHUB_REF_NAME" \
+            --notes "What the plugin downloads by itself; not a release of the plugin. SHA-256: $SHA256" \
+            computer-use-driver-linux computer-use-driver-linux.sha256

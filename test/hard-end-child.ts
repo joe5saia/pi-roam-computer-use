@@ -8,7 +8,7 @@ import { Drivers } from "../drivers.ts";
 
 const home = process.argv[2]!;
 const pin = { version: "driver-v1", asset: "driver", sha256: "none" };
-const drivers = new Drivers(new DriverFiles(home, { macos: pin, windows: pin }));
+const drivers = new Drivers(new DriverFiles(home, { macos: pin, windows: pin, linux: pin }));
 const env = new NodeExecutionEnv({ cwd: home });
 const host = { env, home, platform: "posix", hidden: [], uploads: home } as unknown as MachineHost;
 const driver = await drivers.driver(host, "mac", context);

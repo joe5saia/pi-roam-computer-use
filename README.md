@@ -7,10 +7,11 @@
 
 *Filmed on Windows 11 at real speed. The words are scripted; the letters in Notepad and the presses in Calculator are made by this plugin's driver.*
 
-An experiment: it works for its author, may break with any update of macOS or Windows, and lives on GitHub only. The Windows
-half is younger than the Mac's and was tried on one virtual PC.
+An experiment: it works for its author, may break with any update of macOS, Windows or Hyprland, and lives on GitHub only. The
+Windows half is younger than the Mac's and was tried on one virtual PC; the Linux one is the youngest.
 
-Two things for a Mac or a Windows PC that is one of your Pi's machines ([more on Windows](#windows)):
+Two things for a Mac, a Windows PC or a PC with Omarchy that is one of your Pi's machines ([more on Windows](#windows), [more
+on Linux](#linux)):
 
 - **Agents work with its apps in the background.** They read a window, press its buttons, type into its fields and take
   pictures of it. The pointer stays where it is, nothing comes to the front, and you go on working in your own app.
@@ -192,7 +193,7 @@ The driver took 5 to 9 % of one processor core meanwhile.
 - **A lot of text into an app that takes only keys** goes one character after the other, at most 4,000 at once.
 - **A locked screen**: nothing is read, shown or typed, and it can't be unlocked from here. The login window, sleep, protected
   video and password fields that keep other programs' keys out were not tried.
-- No sound, no files. Linux has no driver.
+- No sound, no files.
 
 ## Windows
 
@@ -255,6 +256,68 @@ than US English, Remote Desktop, Windows 10 (the driver starts from version 2004
 
 What is left on the PC: the driver, one file in `%LOCALAPPDATA%\Pi\badlogic.mac-cu\`, ended and replaced as on a Mac.
 
+## Linux
+
+For [Omarchy](https://omarchy.org) 4 on x86-64, as This device, a Radius machine or an SSH host; any other Linux with a Hyprland
+that is set up in Lua may do. There is nothing to grant and nothing to install. **Someone has to be signed in at the PC's
+screen, as the same user your Pi's connection runs as**; a connection over SSH finds that desktop by itself.
+
+**While the screen is locked nothing is read, shown or typed**, and Omarchy locks it by itself after a while. To have agents
+work while you are away, keep it awake: `omarchy toggle idle stay-awake`.
+
+It asks the apps themselves, through the accessibility Linux has for screen readers (AT-SPI). Keys go to the one window through
+Hyprland, whichever has the focus. What works while another window is in front, tried with each of these:
+
+| Kind of app | read | press | menus, boxes | type | keys | scroll |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chromium: web pages | yes | yes | a page's boxes without opening them | yes | yes | yes, to the pixel |
+| Chromium: its own bars | yes | yes | yes, its menu opens above other windows | yes, the address too | yes | nothing to scroll |
+| Electron (Slack's sign-in page) | yes | not tried | yes, they open above other windows | not tried | not tried | not tried |
+| Qt Quick (Omarchy's Files) | yes, not its list of files | yes | yes | not tried | yes | by its scroll bar, roughly |
+| Qt Widgets (CMake) | yes | yes | items by name, `Help > About` | not tried | not tried | not tried |
+| GTK 4 (Zenity) | yes | yes | yes, a list opens for a moment | yes | not into a field by name | not tried |
+| LibreOffice | yes, a document's text too | yes | without opening them | yes | yes | yes |
+| GTK 3 (Remmina) | yes | not tried | a box without opening it | not tried | not tried | not tried |
+| terminals (foot) | no: use `screenshot` | no | no | yes | yes | with `mayDisturb` |
+
+The window in front, the keyboard, the pointer and the order of the windows stayed as they were. Pictures of covered windows
+work, and of those on other workspaces too, where all but a click and the wheel works as well.
+
+- **The first time an agent reads a window the desktop's accessibility is turned on** (`toolkit-accessibility`, which screen
+  readers turn on too), **and stays on.** Most apps tell what they show at once. A browser or an Electron app that was running
+  already does only once it was started again: until then the tools say so.
+- **Keys wait for a pause of your hands**, a third of a second, and stop when you go on. The app you work in sees its keyboard
+  go and come for each key, and may fold a list you had open. What you type goes where you type it.
+- **A click, and the wheel where an app has no other way to scroll, take the pointer along** for a tenth of a second, and need
+  `mayDisturb`. A place another window or the bar covers is refused.
+- **A window an app opens comes to the front**, as Hyprland does with every new one. The one before gets the keyboard back, where
+  the new one is there soon enough, and the answer says so.
+- **All windows of one app count as that app**; a web app of Omarchy's is an app of its own beside the browser.
+- **Emoji** arrive in Chromium and Electron apps cut in half, as those take them from no keyboard. Agents are refused them there;
+  typed on the screen from afar they come out wrong. Everywhere else, and with every other character, it goes well.
+- **On the screen** Command, or the Windows key, is Super, so Omarchy's own shortcuts work, as far as your browser lets go of them.
+  The video is H.264, encoded by the processor. A display that sleeps is woken; one that is turned or scaled works.
+- **What the driver can't tell there:** what the pointer looks like (it shows as an arrow on a phone), where the text cursor is
+  (so a phone's keyboard may cover it), and that the person at the PC holds a mouse button without moving it.
+- **Nothing on the PC shows that it is watched.** The person there can lock the screen: that ends every view.
+- **Windows a rule keeps from being shared** (`no_screen_share`, as Omarchy has for password managers) are black in every picture.
+
+Measured on a virtual display of 1920 by 1080 on a Ryzen with 32 threads, from Hyprland's picture to its arrival on the same PC:
+
+| | Pictures a second | Data | Delay | Of one processor core |
+| --- | --- | --- | --- | --- |
+| nothing moves | 0 | 0 | | 0 % |
+| the pointer moves | 60 | 0.1 Mbit/s and stills | 9 ms | 39 % |
+| a terminal scrolls | 56 | 0.5 Mbit/s and stills | 11 ms | 37 % |
+
+Hyprland itself takes about as much again meanwhile, for the copies.
+
+**Tried in Hyprland 0.57 on virtual displays only**, with an NVIDIA card. Not tried: a real monitor, AMD's and Intel's cards, HDR, a
+touchpad, a touch screen, X11 apps, Firefox, a keyboard layout other than US English at the PC itself, and Hyprland with its
+permissions turned on (`ecosystem:enforce_permissions`), where it will ask.
+
+What is left on the PC, besides that setting: the driver, one file in `~/.cache/badlogic.mac-cu/`, ended and replaced as on a Mac.
+
 ## What is left on the Mac
 
 One file: the driver, in `~/Library/Caches/badlogic.mac-cu/`. A new version replaces it, and older ones go after a day. The
@@ -271,14 +334,20 @@ npm test
 CHROMIUM_BIN=<a Chromium that decodes H.264> npm test   # the screen in a real browser too
 ```
 
-The Mac's driver is Swift, in `driver/`, Windows' is Rust, in `driver-windows/`; [docs/protocol.md](docs/protocol.md) says
-how the plugin talks to them. On a Mac with Xcode's command line tools `scripts/build-driver.sh` builds it and `node scripts/check-driver.mjs` checks it. To run your own
+The Mac's driver is Swift, in `driver/`, Windows' and Linux' are Rust, in `driver-windows/` and `driver-linux/`;
+[docs/protocol.md](docs/protocol.md) says how the plugin talks to them. On a Mac with Xcode's command line tools `scripts/build-driver.sh` builds it and `node scripts/check-driver.mjs` checks it. To run your own
 build, start Pi with `MAC_CU_DRIVER_MACOS=<the file>` in its environment: it is used as it is, and `status` says so.
 `npm test` on that Mac also tries the driver's own rules (`test/mac-driver.test.ts`), where whatever runs it has both
 permissions. It moves no pointer; it types, and opens a menu for a moment, in a small window of its own behind all others.
 On Windows with Rust and Visual Studio's build tools `scripts/build-driver-windows.ps1` and
 `scripts/check-driver-windows.mjs` do the same, `cargo test` in `driver-windows` runs its own tests, and
 `MAC_CU_DRIVER_WINDOWS` names a build. `test/real-windows.test.ts` tries it all on a PC you name.
+
+On Linux with Rust, a C++ compiler and nasm `scripts/build-driver-linux.sh` and `scripts/check-driver-linux.mjs` do the same,
+`cargo test` in `driver-linux` runs its own tests, and `MAC_CU_DRIVER_LINUX` names a build. Where a Pi's environment is hard to
+reach, `node scripts/use-driver-linux.mjs` has the Pi on this computer take the one built here for the released one: install the
+plugin from this folder then. `test/real-linux.test.ts` reads a window of an app you name. The driver shares what knows nothing
+of a system with Windows': `queue.rs`, `line.rs`, `pixels.rs`, `changes.rs` and `turn.rs` in `driver-windows/src/`.
 
 ### A new driver
 
@@ -289,7 +358,8 @@ The drivers are built on GitHub and downloaded from there, as most computers can
 2. `git tag driver-v9 && git push origin refs/tags/driver-v9`: the Driver workflow builds, checks and publishes it.
 3. Put the tag and the SHA-256 it shows into `driver.json`, and commit.
 
-For Windows the version is `DRIVER` in `driver-windows/src/wire.rs`, its tags are `driver-windows-v2` and so on.
+For Windows the version is `DRIVER` in `driver-windows/src/wire.rs`, its tags are `driver-windows-v2` and so on; for Linux in
+`driver-linux/src/wire.rs`, `driver-linux-v1` and so on.
 
 ## License
 

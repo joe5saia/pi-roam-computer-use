@@ -87,7 +87,7 @@ export const ScreenTab = obj({
 export type ScreenTab = Static<typeof ScreenTab>;
 
 /** What a computer runs, as far as its screen can be shown: a system with a driver, or `none`. */
-export const MachineSystem = oneOf("macos", "windows", "none");
+export const MachineSystem = oneOf("macos", "windows", "linux", "none");
 
 /**
  * A session's screens, for the people present in it: `tabs` says what each tab shows; `open` names the machines whose

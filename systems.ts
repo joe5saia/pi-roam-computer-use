@@ -10,7 +10,7 @@ import { messages } from "./messages.ts";
 import { SaidError } from "./said-error.ts";
 
 /** The systems with a driver. */
-export type SystemName = "macos" | "windows";
+export type SystemName = "macos" | "windows" | "linux";
 
 /** What the plugin does its own way on a system. */
 export type System = {
@@ -28,7 +28,7 @@ export type System = {
 	start(path: string, hash: string, once?: "permissions"): readonly string[];
 };
 
-/** What a machine is: a system with a driver, or why not, for the machine named `name`. */
+/** What a machine is: a system with a driver, or why not, for the machine named `name`. Of Linux `osVersion` is the processor. */
 export type SystemFound =
 	| { readonly kind: "found"; readonly system: System; readonly osVersion: string }
 	| { readonly kind: "none"; readonly why: (name: string) => SaidError };
@@ -36,33 +36,42 @@ export type SystemFound =
 /** The lowest macOS the driver is built for (`scripts/build-driver.sh`). */
 export const MINIMUM_MACOS = "14.0";
 
-const macos: System = {
-	name: "macos",
-	path: (host, hash) => `${host.home}/Library/Caches/badlogic.mac-cu/${hash}/computer-use-driver`,
-	has: async (env, path, hash, context) =>
-		(await run(env, ["/usr/bin/shasum", "-a", "256", path], context)).out.startsWith(hash),
-	place: async (env, from, path, hash, context) => {
-		// Then what is left of others: drivers of other versions and copies cut off halfway, once a day old (another Pi may
-		// be putting its own there now).
-		const script = `test "$(/usr/bin/shasum -a 256 "$1" | cut -d " " -f 1)" = "$3" && chmod 755 "$1" && mv -f "$1" "$2" || exit 1
+/** What the systems with a shell have in common. Theirs alone: the `folder` in the user's own, and what sums up a file. */
+function posix(name: SystemName, folder: string, sum: readonly string[]): System {
+	const hashed = `"$(${sum.join(" ")} "$1" | cut -d " " -f 1)"`;
+	return {
+		name,
+		path: (host, hash) => `${host.home}/${folder}/badlogic.mac-cu/${hash}/computer-use-driver`,
+		has: async (env, path, hash, context) => (await run(env, [...sum, path], context)).out.startsWith(hash),
+		place: async (env, from, path, hash, context) => {
+			// Then what is left of others: drivers of other versions and copies cut off halfway, once a day old (another Pi may
+			// be putting its own there now).
+			const script = `test ${hashed} = "$3" && chmod 755 "$1" && mv -f "$1" "$2" || exit 1
 folder=$(dirname "$2")
 find "$(dirname "$folder")" -mindepth 1 -maxdepth 1 -type d ! -name "$3" -mtime +0 -exec rm -rf {} + || true
 find "$folder" -type f ! -name "$(basename "$2")" -mtime +0 -exec rm -f {} + || true`;
-		const { code, out } = await run(env, ["/bin/sh", "-c", script, "sh", from, path, hash], context);
-		if (code !== 0) throw new Error(`the driver could not be put on the Mac: ${out || "its copy is damaged"}`);
-	},
-	// Looked at and started in one breath: the file lies in the user's own folder, and what they let run there could have
-	// changed it since. macOS starts files by their path alone, so a moment stays between the two; whoever can use it can
-	// start pi-env themselves, which holds the permissions.
-	start: (path, hash, once) => [
-		"/bin/sh",
-		"-c",
-		`test "$(/usr/bin/shasum -a 256 "$1" | cut -d " " -f 1)" = "$2" || { echo "the driver's file was changed: try again" >&2; exit 97; }
+			const { code, out } = await run(env, ["/bin/sh", "-c", script, "sh", from, path, hash], context);
+			if (code !== 0)
+				throw new Error(`the driver could not be put on the computer: ${out || "its copy is damaged"}`);
+		},
+		// Looked at and started in one breath: the file lies in the user's own folder, and what they let run there could have
+		// changed it since. A file is started by its path alone, so a moment stays between the two; whoever can use it can start
+		// pi-env themselves, which may do all the driver may.
+		start: (path, hash, once) => [
+			"/bin/sh",
+			"-c",
+			`test ${hashed} = "$2" || { echo "the driver's file was changed: try again" >&2; exit 97; }
 file=$1; shift 2; exec "$file" "$@"`,
-		...["sh", path, hash],
-		...(once === undefined ? [] : [once]),
-	],
-};
+			...["sh", path, hash],
+			...(once === undefined ? [] : [once]),
+		],
+	};
+}
+
+const macos = posix("macos", "Library/Caches", ["/usr/bin/shasum", "-a", "256"]);
+
+/** Linux with Hyprland, as Omarchy brings it. */
+const linux = posix("linux", ".cache", ["/usr/bin/sha256sum"]);
 
 /** The lowest Windows 10 the driver runs on; every Windows 11 is above it. */
 export const MINIMUM_WINDOWS = "10.0.19041";
@@ -127,13 +136,14 @@ async function removeOthers(env: ExecutionEnv, path: string, context: Context): 
 /** Finds the system of the machine behind `host` with one short command; nothing is copied there yet. */
 export async function findSystem(host: MachineHost, context: Context): Promise<SystemFound> {
 	if (host.platform === "windows") return findWindows(host.env, context);
-	const { out } = await run(host.env, ["/bin/sh", "-c", "uname -s; sw_vers -productVersion"], context);
-	const [system, osVersion = ""] = out.split("\n");
+	const { out } = await run(host.env, ["/bin/sh", "-c", ASKS], context);
+	const [system, osVersion = "", hyprland] = out.split("\n");
+	if (system === "Linux" && osVersion === "x86_64" && hyprland !== undefined) {
+		return { kind: "found", system: linux, osVersion };
+	}
 	if (system !== "Darwin") {
-		return {
-			kind: "none",
-			why: (name) => new SaidError(`${name} is neither a Mac nor a Windows PC`, messages.message("noDriver", name)),
-		};
+		const text = "is neither a Mac, a Windows PC nor a PC with Omarchy (Linux with Hyprland)";
+		return { kind: "none", why: (name) => new SaidError(`${name} ${text}`, messages.message("noDriver", name)) };
 	}
 	if (older(osVersion, MINIMUM_MACOS)) {
 		const text = `runs macOS ${osVersion}: computer use needs ${MINIMUM_MACOS} or newer`;
@@ -144,6 +154,12 @@ export async function findSystem(host: MachineHost, context: Context): Promise<S
 	}
 	return { kind: "found", system: macos, osVersion };
 }
+
+/**
+ * What a system with a shell is asked: its name, then its version; on Linux its processor, then where Hyprland is, if it is
+ * installed. Whether somebody is signed in there the driver says itself.
+ */
+const ASKS = "uname -s; sw_vers -productVersion 2>/dev/null || { uname -m; command -v Hyprland; }";
 
 async function findWindows(env: ExecutionEnv, context: Context): Promise<SystemFound> {
 	// "Microsoft Windows [Version 10.0.26100.1]": the numbers are the same in every language.

@@ -30,7 +30,7 @@ import { type Command, Permission, Place, SCROLL_MAX, Scroll } from "./protocol.
 
 /** The namespace's one line in every request. */
 export const COMPUTER_DESCRIPTION =
-	"Computer use: read and operate the apps of a computer (macOS or Windows) in the background, by element, while a person goes on using it.";
+	"Computer use: read and operate the apps of a computer (macOS, Windows or Linux with Hyprland) in the background, by element, while a person goes on using it.";
 
 /** How to use the tools, on demand (`api("badlogic__mac_cu__tools")`). */
 export const COMPUTER_INSTRUCTIONS =
@@ -71,7 +71,7 @@ const See = opt(
 const MayDisturb = opt(
 	described(
 		bool(),
-		"true: it is all right that the person at the computer notices. Needed for a click (it can bring the window above others) and for opening a native menu or select (it has the keyboard until it closes).",
+		"true: it is all right that the person at the computer notices. Needed for a click (it can bring the window above others; on Linux it takes the pointer along for a moment, as scrolling some apps does) and for opening a native menu or select (it has the keyboard until it closes).",
 	),
 );
 
@@ -344,7 +344,7 @@ function keyTool(at: ToolsAt) {
 	return actionTool(
 		at,
 		"key",
-		'Presses a key: "return", "escape", "tab", "down", "shift+left", "backspace". A shortcut with cmd (ctrl on Windows) presses its menu ' +
+		'Presses a key: "return", "escape", "tab", "down", "shift+left", "backspace". A shortcut with cmd (ctrl elsewhere) presses its menu ' +
 			"item. Name a field to put the focus into first. A key the app has no use for makes the computer beep: prefer press " +
 			`and type.`,
 		{
@@ -382,6 +382,7 @@ function scrollTool(at: ToolsAt) {
 		y: opt(Place),
 		dy: opt(described(Scroll, `Down is positive; at most ${SCROLL_MAX} at once.`)),
 		dx: opt(described(Scroll, "Right is positive.")),
+		mayDisturb: MayDisturb,
 		see: See,
 	});
 }

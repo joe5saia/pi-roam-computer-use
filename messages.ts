@@ -91,7 +91,7 @@ export const messages = computerPlugin.messages({
 		copyRecording: "Copy, to send it on",
 		tooOldWindows: (name: string, version: string) =>
 			`${name} runs Windows ${version}. Computer use needs Windows 11, or 10 from version 2004 on.`,
-		noDriver: (name: string) => `${name} is neither a Mac nor a Windows PC.`,
+		noDriver: (name: string) => `${name} is neither a Mac, a Windows PC nor a PC with Omarchy.`,
 		tooOld: (name: string, version: string, needed: string) =>
 			`${name} runs macOS ${version}. Computer use needs ${needed} or newer.`,
 		unreachable: (name: string) => `${name} can't be reached now.`,
@@ -197,7 +197,7 @@ export const messages = computerPlugin.messages({
 		copyRecording: "Kopieren, zum Weitergeben",
 		tooOldWindows: (name: string, version: string) =>
 			`${name} hat Windows ${version}. Dafür braucht es Windows 11, oder 10 ab Version 2004.`,
-		noDriver: (name: string) => `${name} ist weder ein Mac noch ein Windows-PC.`,
+		noDriver: (name: string) => `${name} ist weder ein Mac noch ein Windows-PC noch ein PC mit Omarchy.`,
 		tooOld: (name: string, version: string, needed: string) =>
 			`${name} läuft mit macOS ${version}. Es braucht ${needed} oder neuer.`,
 		unreachable: (name: string) => `${name} ist gerade nicht erreichbar.`,

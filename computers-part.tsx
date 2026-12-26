@@ -41,7 +41,7 @@ export function ComputersPart({ workspace }: { readonly workspace: WorkspaceId }
 }
 
 /** The systems' names as people know them. */
-const SYSTEMS: Readonly<Record<string, string>> = { macos: "macOS", windows: "Windows" };
+const SYSTEMS: Readonly<Record<string, string>> = { macos: "macOS", windows: "Windows", linux: "Linux" };
 
 /** How often a row with a missing permission asks again. */
 const AGAIN_MS = 3000;

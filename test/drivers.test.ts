@@ -20,7 +20,7 @@ import { older } from "../systems.ts";
 
 const STAND_IN = fileURLToPath(new URL("stand-in-driver.mjs", import.meta.url));
 const PIN = { version: "driver-v1", asset: "driver", sha256: "none" };
-const PINS = { macos: PIN, windows: PIN };
+const PINS = { macos: PIN, windows: PIN, linux: PIN };
 
 let home: string;
 /** The commands the machine was given, and what it says it is. */
@@ -66,7 +66,7 @@ describe("a machine that is no Mac", () => {
 		const host = mac();
 		await assert.rejects(
 			drivers.driver(host, "build-box", context),
-			/^Error: build-box is neither a Mac nor a Windows PC$/,
+			/^Error: build-box is neither a Mac, a Windows PC nor a PC with Omarchy/,
 		);
 		await assert.rejects(drivers.driver(host, "build-box", context), /is neither a Mac/);
 		assert.equal(commands.length, 1);
